@@ -7,72 +7,141 @@
   <link rel="stylesheet" href="css/style.css"/>
 </head>
 <body>
-<div class="nav">
-  <div>
-    <a href="reservation.html">Add Reservation</a>
-    <a href="view.html">View</a>
-    <a href="bill.html"><b>Bill</b></a>
-    <a href="help.html">Help</a>
-  </div>
-  <div>
-    <span class="badge" id="userBadge"></span>
-    <a href="#" onclick="logout()">Logout</a>
-  </div>
-</div>
+  <div class="nav">
+    <div class="nav-inner">
+      <div class="brand">
+		<img src="img/logo.png" class="logo" alt="Logo">
+        <div>Ocean View Resort</div>
+      </div>
 
-<div class="container">
-  <div class="card">
-    <h1>Bill Generation</h1>
-    <p>Enter a reservation ID and generate the bill.</p>
+      <div class="nav-links">
+        <a data-nav href="reservation.html">Add Reservation</a>
+        <a data-nav href="view.html">View</a>
+        <a data-nav href="bill.html">Bill</a>
+        <a data-nav href="help.html">Help</a>
+      </div>
 
-    <label>Reservation ID</label>
-    <input id="reservationId" placeholder="e.g., 1" />
-
-    <div class="btnrow">
-      <button class="primary" id="btnGen">Generate Bill</button>
-    </div>
-
-    <div id="msg" class="msg" style="display:none;"></div>
-
-    <div id="billCard" class="card" style="margin-top:14px;display:none;">
-      <h2>Bill Details</h2>
-      <div class="small" id="billMeta"></div>
-      <table>
-        <tbody id="billBody"></tbody>
-      </table>
+      <div class="user-area">
+        <span class="pill" id="userBadge"></span>
+        <button class="btn danger" onclick="logout()">Logout</button>
+      </div>
     </div>
   </div>
-</div>
+
+  <div class="container">
+    <div class="card">
+      <div class="card-header">
+        <h1>Bill Generation</h1>
+        <p>Enter a reservation ID to generate a bill. Tax and totals will be calculated automatically.</p>
+      </div>
+
+      <div class="card-body">
+        <div class="grid" style="grid-template-columns: 1fr 240px;">
+          <div>
+            <label>Reservation ID</label>
+            <input class="input" id="reservationId" placeholder="e.g., 1"/>
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <button class="btn primary" id="btnGen" style="width:100%;">Generate Bill</button>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="card" id="billCard" style="display:none; background: rgba(255,255,255,.04); box-shadow:none;">
+          <div class="card-header">
+            <h2>Bill Details</h2>
+            <div class="small" id="billMeta"></div>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table style="min-width: 520px;">
+                <tbody id="billBody"></tbody>
+              </table>
+            </div>
+
+            <div class="actions">
+              <button class="btn" id="btnCopy">Copy Summary</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="small" style="margin-top:10px;">
+          API endpoint: <b>/api/bills/generate/{reservationId}</b>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
 
 <script src="js/app.js"></script>
 <script>
-  const user = requireLogin();
-  $("userBadge").textContent = `${user.fullName || user.username} (${user.role || "USER"})`;
+  setActiveNav();
+
+  const user = getSession();
+  if(!user){ window.location.href = "login.html"; }
+  showUserBadge(user);
+
+  let lastBill = null;
+
+  function money(x){
+    // display as "Rs. 12,000.00"
+    const n = Number(x || 0);
+    return "Rs. " + n.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+  }
 
   $("btnGen").addEventListener("click", async ()=>{
-    clearMsg($("msg"));
+    const btn = $("btnGen");
     $("billCard").style.display = "none";
+    lastBill = null;
 
     const idRaw = $("reservationId").value.trim();
-    if(!idRaw) return setMsg($("msg"), "Reservation ID is required", "err");
-    if(!/^[0-9]+$/.test(idRaw)) return setMsg($("msg"), "Reservation ID must be a number", "err");
+    if(!idRaw) return toast("Reservation ID is required", "err");
+    if(!/^[0-9]+$/.test(idRaw)) return toast("Reservation ID must be a number", "err");
 
-    const reservationId = Number(idRaw);
-
+    setLoading(btn, true);
     try{
+      const reservationId = Number(idRaw);
       const bill = await api(`/api/bills/generate/${reservationId}`, "POST");
+      lastBill = bill;
 
-      $("billMeta").textContent = `Bill ID: ${bill.billId} | Status: ${bill.paymentStatus}`;
+      $("billMeta").innerHTML = `
+        <span class="badge">Bill ID: ${bill.billId}</span>
+        <span class="badge">Status: ${bill.paymentStatus}</span>
+      `;
 
       $("billBody").innerHTML = `
-        <tr><th>Room Charges</th><td>Rs. ${bill.roomCharges}</td></tr>
-        <tr><th>Tax Amount</th><td>Rs. ${bill.taxAmount}</td></tr>
-        <tr><th>Total Amount</th><td><b>Rs. ${bill.totalAmount}</b></td></tr>
+        <tr><th>Room Charges</th><td>${money(bill.roomCharges)}</td></tr>
+        <tr><th>Tax Amount</th><td>${money(bill.taxAmount)}</td></tr>
+        <tr><th>Total Amount</th><td><b>${money(bill.totalAmount)}</b></td></tr>
       `;
 
       $("billCard").style.display = "block";
+      toast("Bill generated successfully", "ok");
     }catch(e){
-      setMsg($("msg"), e.message, "err");
+      toast(e.message, "err");
+    }finally{
+      setLoading(btn, false);
+    }
+  });
+
+  $("btnCopy").addEventListener("click", async ()=>{
+    if(!lastBill) return toast("Generate a bill first", "err");
+
+    const text =
+`Bill ID: ${lastBill.billId}
+Room Charges: ${lastBill.roomCharges}
+Tax: ${lastBill.taxAmount}
+Total: ${lastBill.totalAmount}
+Status: ${lastBill.paymentStatus}`;
+
+    try{
+      await navigator.clipboard.writeText(text);
+      toast("Bill summary copied", "ok");
+    }catch(e){
+      toast("Copy not supported in this browser", "err");
     }
   });
 </script>

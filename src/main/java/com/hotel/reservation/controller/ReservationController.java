@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/reservations")
@@ -22,7 +23,7 @@ public class ReservationController {
     private RoomService roomService;
 
     @PostMapping
-    public Reservation create(@RequestBody ReservationRequestDTO dto) {
+    public Reservation create(@Valid @RequestBody ReservationRequestDTO dto) {
 
         Room room = roomService.getRoomById(dto.getRoomId());
 

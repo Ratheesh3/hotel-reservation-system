@@ -7,45 +7,88 @@
   <link rel="stylesheet" href="css/style.css"/>
 </head>
 <body>
-<div class="nav">
-  <div>
-    <a href="reservation.html">Add Reservation</a>
-    <a href="view.html">View</a>
-    <a href="bill.html">Bill</a>
-    <a href="help.html"><b>Help</b></a>
+  <div class="nav">
+    <div class="nav-inner">
+      <div class="brand">
+		<img src="img/logo.png" class="logo" alt="Logo">
+        <div>Ocean View Resort</div>
+      </div>
+
+      <div class="nav-links">
+        <a data-nav href="reservation.html">Add Reservation</a>
+        <a data-nav href="view.html">View</a>
+        <a data-nav href="bill.html">Bill</a>
+        <a data-nav href="help.html">Help</a>
+      </div>
+
+      <div class="user-area">
+        <span class="pill" id="userBadge"></span>
+        <button class="btn danger" onclick="logout()">Logout</button>
+      </div>
+    </div>
   </div>
-  <div>
-    <span class="badge" id="userBadge"></span>
-    <a href="#" onclick="logout()">Logout</a>
+
+  <div class="container">
+    <div class="card">
+      <div class="card-header">
+        <h1>Help / User Guide</h1>
+        <p>Quick instructions for staff using the Ocean View Resort reservation system.</p>
+      </div>
+
+      <div class="card-body">
+        <div class="grid">
+          <div class="card" style="background: rgba(255,255,255,.04); box-shadow:none;">
+            <div class="card-header"><h2>1) Login</h2></div>
+            <div class="card-body">
+              <p>Open <b>login.html</b> and enter your username and password.</p>
+              <div class="small">Endpoint: <b>POST /api/auth/login</b></div>
+            </div>
+          </div>
+
+          <div class="card" style="background: rgba(255,255,255,.04); box-shadow:none;">
+            <div class="card-header"><h2>2) Add Reservation</h2></div>
+            <div class="card-body">
+              <p>Go to <b>Add Reservation</b>, fill guest information, select a room, choose dates, and click <b>Save Reservation</b>.</p>
+              <div class="small">Endpoint: <b>POST /api/reservations</b></div>
+            </div>
+          </div>
+
+          <div class="card" style="background: rgba(255,255,255,.04); box-shadow:none;">
+            <div class="card-header"><h2>3) View Reservations</h2></div>
+            <div class="card-body">
+              <p>Use <b>View</b> to see all reservations and filter by guest name or reservation code.</p>
+              <div class="small">Endpoint: <b>GET /api/reservations</b></div>
+            </div>
+          </div>
+
+          <div class="card" style="background: rgba(255,255,255,.04); box-shadow:none;">
+            <div class="card-header"><h2>4) Generate Bill</h2></div>
+            <div class="card-body">
+              <p>Go to <b>Bill</b>, enter the reservation ID, and click <b>Generate Bill</b>.</p>
+              <div class="small">Endpoint: <b>POST /api/bills/generate/{reservationId}</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <h2>Troubleshooting</h2>
+        <p><b>“Please login”</b> → Your session expired. Login again.</p>
+        <p><b>“Reservation not found”</b> → Check reservation ID from the View page.</p>
+        <p><b>Validation failed</b> → Check missing fields or wrong contact number format.</p>
+      </div>
+    </div>
   </div>
-</div>
 
-<div class="container">
-  <div class="card">
-    <h1>Help / User Guide</h1>
-    <p>This guide is for new staff members using the Ocean View Resort reservation system.</p>
-
-    <h2>1) Login</h2>
-    <p>Open <b>login.html</b> and log in using your username/password.</p>
-
-    <h2>2) Add Reservation</h2>
-    <p>Go to <b>Add Reservation</b> page, fill guest info, select room, choose dates, then click <b>Save</b>.</p>
-
-    <h2>3) View Reservations</h2>
-    <p>Use <b>View</b> to see all reservations and search by guest name or reservation code.</p>
-
-    <h2>4) Generate Bill</h2>
-    <p>Go to <b>Bill</b>, enter the reservation ID, then click <b>Generate Bill</b>.</p>
-
-    <h2>5) Logout</h2>
-    <p>Use the <b>Logout</b> link on the top right to safely end your session.</p>
-  </div>
-</div>
+  <div id="toast" class="toast"></div>
 
 <script src="js/app.js"></script>
 <script>
-  const user = requireLogin();
-  $("userBadge").textContent = `${user.fullName || user.username} (${user.role || "USER"})`;
+  setActiveNav();
+
+  const user = getSession();
+  if(!user){ window.location.href = "login.html"; }
+  showUserBadge(user);
 </script>
 </body>
 </html>

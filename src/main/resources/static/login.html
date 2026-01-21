@@ -3,41 +3,58 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Hotel Reservation - Login</title>
+  <title>Login • Hotel Reservation</title>
   <link rel="stylesheet" href="css/style.css"/>
 </head>
 <body>
   <div class="nav">
-    <div>
-      <a href="login.html"><b>Hotel Reservation</b></a>
-      <span class="badge">Frontend (Phase 7)</span>
-    </div>
-    <div class="small">API: /api/auth/login</div>
-  </div>
-
-  <div class="container">
-    <div class="card" style="max-width:520px;margin:0 auto;">
-      <h1>Login</h1>
-      <p>Enter your system username and password.</p>
-
-      <label>Username</label>
-      <input id="username" placeholder="system_admin" />
-
-      <label>Password</label>
-      <input id="password" type="password" placeholder="admin@123" />
-
-      <div class="btnrow">
-        <button class="primary" id="btnLogin">Login</button>
-        <button id="btnDemo">Fill Demo</button>
+    <div class="nav-inner">
+      <div class="brand">
+		<img src="img/logo.png" class="logo" alt="Logo">
+        <div>Ocean View Resort</div>
+        <span class="badge">Reservation System</span>
       </div>
-
-      <div id="msg" class="msg" style="display:none;"></div>
+      <div class="user-area">
+        <span class="pill">Secure Login</span>
+      </div>
     </div>
   </div>
+
+  <div class="center">
+    <div class="container" style="max-width:520px;">
+      <div class="card">
+        <div class="card-header">
+          <h1>Welcome back</h1>
+          <p>Login to manage reservations and billing.</p>
+        </div>
+        <div class="card-body">
+          <div class="grid" style="grid-template-columns:1fr;">
+            <div>
+              <label>Username</label>
+              <input class="input" id="username" placeholder="system_admin"/>
+            </div>
+            <div>
+              <label>Password</label>
+              <input class="input" id="password" type="password" placeholder="admin@123"/>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn primary" id="btnLogin">Login</button>
+            <button class="btn" id="btnDemo">Fill Demo</button>
+          </div>
+
+          <div class="hr"></div>
+          <div class="small">API endpoint: <b>/api/auth/login</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
 
 <script src="js/app.js"></script>
 <script>
-  // If already logged, go to reservation page
   if(getSession()){
     window.location.href = "reservation.html";
   }
@@ -45,25 +62,27 @@
   $("btnDemo").addEventListener("click", ()=>{
     $("username").value = "system_admin";
     $("password").value = "admin@123";
+    toast("Demo credentials filled", "");
   });
 
   $("btnLogin").addEventListener("click", async ()=>{
-    clearMsg($("msg"));
-
+    const btn = $("btnLogin");
     const username = $("username").value.trim();
     const password = $("password").value;
 
-    // Simple validation
-    if(!username) return setMsg($("msg"), "Username is required", "err");
-    if(!password) return setMsg($("msg"), "Password is required", "err");
+    if(!username) return toast("Username is required", "err");
+    if(!password) return toast("Password is required", "err");
 
+    setLoading(btn, true);
     try{
       const user = await api("/api/auth/login", "POST", { username, password });
       saveSession(user);
-      setMsg($("msg"), "Login successful! Redirecting...", "ok");
-      setTimeout(()=> window.location.href = "reservation.html", 700);
+      toast("Login successful", "ok");
+      setTimeout(()=> window.location.href = "reservation.html", 500);
     }catch(e){
-      setMsg($("msg"), e.message, "err");
+      toast(e.message, "err");
+    }finally{
+      setLoading(btn, false);
     }
   });
 </script>

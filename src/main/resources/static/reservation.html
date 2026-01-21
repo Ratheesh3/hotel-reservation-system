@@ -8,89 +8,105 @@
 </head>
 <body>
   <div class="nav">
-    <div>
-      <a href="reservation.html"><b>Add Reservation</b></a>
-      <a href="view.html">View</a>
-      <a href="bill.html">Bill</a>
-      <a href="help.html">Help</a>
-    </div>
-    <div>
-      <span class="badge" id="userBadge"></span>
-      <a href="#" onclick="logout()">Logout</a>
+    <div class="nav-inner">
+      <div class="brand">
+		<img src="img/logo.png" class="logo" alt="Logo">
+        <div>Ocean View Resort</div>
+      </div>
+
+      <div class="nav-links">
+        <a data-nav href="reservation.html">Add Reservation</a>
+        <a data-nav href="view.html">View</a>
+        <a data-nav href="bill.html">Bill</a>
+        <a data-nav href="help.html">Help</a>
+      </div>
+
+      <div class="user-area">
+        <span class="pill" id="userBadge"></span>
+        <button class="btn danger" onclick="logout()">Logout</button>
+      </div>
     </div>
   </div>
 
   <div class="container">
     <div class="card">
-      <h1>Create Reservation</h1>
-      <p>Fill guest details and booking dates. The system will calculate nights and generate reservation code.</p>
-
-      <div class="grid">
-        <div>
-          <label>Guest Name</label>
-          <input id="guestName" placeholder="Ratheesh Rajendran"/>
-        </div>
-        <div>
-          <label>Contact Number</label>
-          <input id="contactNumber" placeholder="0771234567"/>
-        </div>
-
-        <div>
-          <label>Guest Address</label>
-          <input id="guestAddress" placeholder="Galle"/>
-        </div>
-
-        <div>
-          <label>Room</label>
-          <select id="roomId"></select>
-        </div>
-
-        <div>
-          <label>Check-in Date</label>
-          <input id="checkInDate" type="date"/>
-        </div>
-        <div>
-          <label>Check-out Date</label>
-          <input id="checkOutDate" type="date"/>
-        </div>
+      <div class="card-header">
+        <h1>Create Reservation</h1>
+        <p>Enter guest details, choose room and dates. The system generates reservation code and nights.</p>
       </div>
 
-      <div class="btnrow">
-        <button class="primary" id="btnSave">Save Reservation</button>
-        <button id="btnClear">Clear</button>
-      </div>
+      <div class="card-body">
+        <div class="grid">
+          <div>
+            <label>Guest Name</label>
+            <input class="input" id="guestName" placeholder="Ratheesh Rajendran"/>
+          </div>
+          <div>
+            <label>Contact Number</label>
+            <input class="input" id="contactNumber" placeholder="0771234567"/>
+          </div>
 
-      <div id="msg" class="msg" style="display:none;"></div>
-      <div id="result" class="msg ok" style="display:none;"></div>
+          <div>
+            <label>Guest Address</label>
+            <input class="input" id="guestAddress" placeholder="Galle"/>
+          </div>
+
+          <div>
+            <label>Room</label>
+            <select class="input" id="roomId"></select>
+          </div>
+
+          <div>
+            <label>Check-in Date</label>
+            <input class="input" id="checkInDate" type="date"/>
+          </div>
+          <div>
+            <label>Check-out Date</label>
+            <input class="input" id="checkOutDate" type="date"/>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" id="btnSave">Save Reservation</button>
+          <button class="btn" id="btnClear">Clear</button>
+        </div>
+
+        <div class="hr"></div>
+        <div class="small" id="result"></div>
+      </div>
     </div>
   </div>
 
+  <div id="toast" class="toast"></div>
+
 <script src="js/app.js"></script>
 <script>
-  const user = requireLogin();
-  $("userBadge").textContent = `${user.fullName || user.username} (${user.role || "USER"})`;
+  setActiveNav();
 
-  // Load rooms into dropdown
+  // use server session if you enabled it, otherwise use local storage
+  const user = getSession();
+  if(!user){ window.location.href = "login.html"; }
+  showUserBadge(user);
+
   (async ()=>{
     try{
-      await loadRoomsToSelect($("roomId"));
+      await loadRooms($("roomId"));
     }catch(e){
-      setMsg($("msg"), "Could not load rooms. Make sure GET /api/rooms exists.", "err");
+      toast("Rooms cannot load. Ensure GET /api/rooms exists.", "err");
     }
   })();
 
-  function isDigitsOnly(s){ return /^[0-9]+$/.test(s); }
+  function digitsOnly(s){ return /^[0-9]+$/.test(s); }
 
   $("btnClear").addEventListener("click", ()=>{
     ["guestName","guestAddress","contactNumber","checkInDate","checkOutDate"].forEach(id=>$(id).value="");
     $("roomId").value="";
-    clearMsg($("msg"));
-    clearMsg($("result"));
+    $("result").textContent = "";
+    toast("Cleared", "");
   });
 
   $("btnSave").addEventListener("click", async ()=>{
-    clearMsg($("msg"));
-    clearMsg($("result"));
+    const btn = $("btnSave");
 
     const guestName = $("guestName").value.trim();
     const guestAddress = $("guestAddress").value.trim();
@@ -99,24 +115,26 @@
     const checkInDate = $("checkInDate").value;
     const checkOutDate = $("checkOutDate").value;
 
-    // Validations
-    if(!guestName) return setMsg($("msg"), "Guest name is required", "err");
-    if(!guestAddress) return setMsg($("msg"), "Guest address is required", "err");
-    if(!contactNumber) return setMsg($("msg"), "Contact number is required", "err");
-    if(!isDigitsOnly(contactNumber)) return setMsg($("msg"), "Contact number must contain digits only", "err");
-    if(!roomId) return setMsg($("msg"), "Please select a room", "err");
-    if(!checkInDate) return setMsg($("msg"), "Check-in date is required", "err");
-    if(!checkOutDate) return setMsg($("msg"), "Check-out date is required", "err");
-    if(new Date(checkOutDate) <= new Date(checkInDate)) return setMsg($("msg"), "Check-out must be after check-in", "err");
+    if(!guestName) return toast("Guest name is required", "err");
+    if(!guestAddress) return toast("Guest address is required", "err");
+    if(!contactNumber) return toast("Contact number is required", "err");
+    if(!digitsOnly(contactNumber)) return toast("Contact number must be digits only", "err");
+    if(!roomId) return toast("Please select a room", "err");
+    if(!checkInDate) return toast("Check-in date is required", "err");
+    if(!checkOutDate) return toast("Check-out date is required", "err");
+    if(new Date(checkOutDate) <= new Date(checkInDate)) return toast("Check-out must be after check-in", "err");
 
+    setLoading(btn, true);
     try{
       const payload = { guestName, guestAddress, contactNumber, roomId: Number(roomId), checkInDate, checkOutDate };
       const created = await api("/api/reservations", "POST", payload);
 
-      $("result").style.display = "block";
-      $("result").textContent = `Reservation created! ID=${created.reservationId} | Code=${created.reservationCode} | Nights=${created.totalNights}`;
+      toast("Reservation created successfully", "ok");
+      $("result").textContent = `Reservation ID: ${created.reservationId} | Code: ${created.reservationCode} | Nights: ${created.totalNights}`;
     }catch(e){
-      setMsg($("msg"), e.message, "err");
+      toast(e.message, "err");
+    }finally{
+      setLoading(btn, false);
     }
   });
 </script>
