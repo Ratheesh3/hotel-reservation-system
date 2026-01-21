@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Help</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div class="nav">
+  <div>
+    <a href="reservation.html">Add Reservation</a>
+    <a href="view.html">View</a>
+    <a href="bill.html">Bill</a>
+    <a href="help.html"><b>Help</b></a>
+  </div>
+  <div>
+    <span class="badge" id="userBadge"></span>
+    <a href="#" onclick="logout()">Logout</a>
+  </div>
+</div>
+
+<div class="container">
+  <div class="card">
+    <h1>Help / User Guide</h1>
+    <p>This guide is for new staff members using the Ocean View Resort reservation system.</p>
+
+    <h2>1) Login</h2>
+    <p>Open <b>login.html</b> and log in using your username/password.</p>
+
+    <h2>2) Add Reservation</h2>
+    <p>Go to <b>Add Reservation</b> page, fill guest info, select room, choose dates, then click <b>Save</b>.</p>
+
+    <h2>3) View Reservations</h2>
+    <p>Use <b>View</b> to see all reservations and search by guest name or reservation code.</p>
+
+    <h2>4) Generate Bill</h2>
+    <p>Go to <b>Bill</b>, enter the reservation ID, then click <b>Generate Bill</b>.</p>
+
+    <h2>5) Logout</h2>
+    <p>Use the <b>Logout</b> link on the top right to safely end your session.</p>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  const user = requireLogin();
+  $("userBadge").textContent = `${user.fullName || user.username} (${user.role || "USER"})`;
+</script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Add Reservation</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+  <div class="nav">
+    <div>
+      <a href="reservation.html"><b>Add Reservation</b></a>
+      <a href="view.html">View</a>
+      <a href="bill.html">Bill</a>
+      <a href="help.html">Help</a>
+    </div>
+    <div>
+      <span class="badge" id="userBadge"></span>
+      <a href="#" onclick="logout()">Logout</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <h1>Create Reservation</h1>
+      <p>Fill guest details and booking dates. The system will calculate nights and generate reservation code.</p>
+
+      <div class="grid">
+        <div>
+          <label>Guest Name</label>
+          <input id="guestName" placeholder="Ratheesh Rajendran"/>
+        </div>
+        <div>
+          <label>Contact Number</label>
+          <input id="contactNumber" placeholder="0771234567"/>
+        </div>
+
+        <div>
+          <label>Guest Address</label>
+          <input id="guestAddress" placeholder="Galle"/>
+        </div>
+
+        <div>
+          <label>Room</label>
+          <select id="roomId"></select>
+        </div>
+
+        <div>
+          <label>Check-in Date</label>
+          <input id="checkInDate" type="date"/>
+        </div>
+        <div>
+          <label>Check-out Date</label>
+          <input id="checkOutDate" type="date"/>
+        </div>
+      </div>
+
+      <div class="btnrow">
+        <button class="primary" id="btnSave">Save Reservation</button>
+        <button id="btnClear">Clear</button>
+      </div>
+
+      <div id="msg" class="msg" style="display:none;"></div>
+      <div id="result" class="msg ok" style="display:none;"></div>
+    </div>
+  </div>
+
+<script src="js/app.js"></script>
+<script>
+  const user = requireLogin();
+  $("userBadge").textContent = `${user.fullName || user.username} (${user.role || "USER"})`;
+
+  // Load rooms into dropdown
+  (async ()=>{
+    try{
+      await loadRoomsToSelect($("roomId"));
+    }catch(e){
+      setMsg($("msg"), "Could not load rooms. Make sure GET /api/rooms exists.", "err");
+    }
+  })();
+
+  function isDigitsOnly(s){ return /^[0-9]+$/.test(s); }
+
+  $("btnClear").addEventListener("click", ()=>{
+    ["guestName","guestAddress","contactNumber","checkInDate","checkOutDate"].forEach(id=>$(id).value="");
+    $("roomId").value="";
+    clearMsg($("msg"));
+    clearMsg($("result"));
+  });
+
+  $("btnSave").addEventListener("click", async ()=>{
+    clearMsg($("msg"));
+    clearMsg($("result"));
+
+    const guestName = $("guestName").value.trim();
+    const guestAddress = $("guestAddress").value.trim();
+    const contactNumber = $("contactNumber").value.trim();
+    const roomId = $("roomId").value;
+    const checkInDate = $("checkInDate").value;
+    const checkOutDate = $("checkOutDate").value;
+
+    // Validations
+    if(!guestName) return setMsg($("msg"), "Guest name is required", "err");
+    if(!guestAddress) return setMsg($("msg"), "Guest address is required", "err");
+    if(!contactNumber) return setMsg($("msg"), "Contact number is required", "err");
+    if(!isDigitsOnly(contactNumber)) return setMsg($("msg"), "Contact number must contain digits only", "err");
+    if(!roomId) return setMsg($("msg"), "Please select a room", "err");
+    if(!checkInDate) return setMsg($("msg"), "Check-in date is required", "err");
+    if(!checkOutDate) return setMsg($("msg"), "Check-out date is required", "err");
+    if(new Date(checkOutDate) <= new Date(checkInDate)) return setMsg($("msg"), "Check-out must be after check-in", "err");
+
+    try{
+      const payload = { guestName, guestAddress, contactNumber, roomId: Number(roomId), checkInDate, checkOutDate };
+      const created = await api("/api/reservations", "POST", payload);
+
+      $("result").style.display = "block";
+      $("result").textContent = `Reservation created! ID=${created.reservationId} | Code=${created.reservationCode} | Nights=${created.totalNights}`;
+    }catch(e){
+      setMsg($("msg"), e.message, "err");
+    }
+  });
+</script>
+</body>
+</html>

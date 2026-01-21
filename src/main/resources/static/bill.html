@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Generate Bill</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div class="nav">
+  <div>
+    <a href="reservation.html">Add Reservation</a>
+    <a href="view.html">View</a>
+    <a href="bill.html"><b>Bill</b></a>
+    <a href="help.html">Help</a>
+  </div>
+  <div>
+    <span class="badge" id="userBadge"></span>
+    <a href="#" onclick="logout()">Logout</a>
+  </div>
+</div>
+
+<div class="container">
+  <div class="card">
+    <h1>Bill Generation</h1>
+    <p>Enter a reservation ID and generate the bill.</p>
+
+    <label>Reservation ID</label>
+    <input id="reservationId" placeholder="e.g., 1" />
+
+    <div class="btnrow">
+      <button class="primary" id="btnGen">Generate Bill</button>
+    </div>
+
+    <div id="msg" class="msg" style="display:none;"></div>
+
+    <div id="billCard" class="card" style="margin-top:14px;display:none;">
+      <h2>Bill Details</h2>
+      <div class="small" id="billMeta"></div>
+      <table>
+        <tbody id="billBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  const user = requireLogin();
+  $("userBadge").textContent = `${user.fullName || user.username} (${user.role || "USER"})`;
+
+  $("btnGen").addEventListener("click", async ()=>{
+    clearMsg($("msg"));
+    $("billCard").style.display = "none";
+
+    const idRaw = $("reservationId").value.trim();
+    if(!idRaw) return setMsg($("msg"), "Reservation ID is required", "err");
+    if(!/^[0-9]+$/.test(idRaw)) return setMsg($("msg"), "Reservation ID must be a number", "err");
+
+    const reservationId = Number(idRaw);
+
+    try{
+      const bill = await api(`/api/bills/generate/${reservationId}`, "POST");
+
+      $("billMeta").textContent = `Bill ID: ${bill.billId} | Status: ${bill.paymentStatus}`;
+
+      $("billBody").innerHTML = `
+        <tr><th>Room Charges</th><td>Rs. ${bill.roomCharges}</td></tr>
+        <tr><th>Tax Amount</th><td>Rs. ${bill.taxAmount}</td></tr>
+        <tr><th>Total Amount</th><td><b>Rs. ${bill.totalAmount}</b></td></tr>
+      `;
+
+      $("billCard").style.display = "block";
+    }catch(e){
+      setMsg($("msg"), e.message, "err");
+    }
+  });
+</script>
+</body>
+</html>
